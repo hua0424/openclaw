@@ -1,29 +1,39 @@
 {
   "id": "hula-adapter",
-  "name": "HuLa Adapter",
-  "description": "Connects OpenClaw to HuLa clients via Relay Server",
+  "name": "HuLa AI Node Adapter",
+  "description": "Connects OpenClaw directly to HuLa IM server via /ws/ai-node WebSocket",
   "channels": ["hula"],
   "configSchema": {
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "relayUrl": {
+      "wsEndpoint": {
         "type": "string",
-        "description": "Relay Server WebSocket URL (e.g. ws://relay.example.com:3500/adapter)"
+        "description": "HuLa AI Node WebSocket endpoint (e.g., ws://huahome.top:19778/ws/ai-node)"
       },
-      "gatewayName": {
+      "jwtSecret": {
         "type": "string",
-        "description": "Display name for this OpenClaw instance"
+        "description": "JWT secret for AI Node authentication (default: ai-node-secret)"
       },
-      "relayToken": {
+      "nodeId": {
         "type": "string",
-        "description": "Optional token for Relay Server authentication"
+        "description": "Unique node ID for this connection"
       },
-      "dmPolicy": {
+      "ownerId": {
+        "type": "number",
+        "description": "Owner user ID (the HuLa user who owns this AI)"
+      },
+      "aiUserId": {
+        "type": "number",
+        "description": "AI user ID (the bot account)"
+      },
+      "mode": {
         "type": "string",
-        "enum": ["open", "pairing"],
-        "description": "DM policy (open: all paired clients allowed)"
+        "enum": ["private", "production"],
+        "default": "private",
+        "description": "Connection mode"
       }
-    }
+    },
+    "required": ["wsEndpoint", "jwtSecret", "nodeId", "ownerId"]
   }
 }

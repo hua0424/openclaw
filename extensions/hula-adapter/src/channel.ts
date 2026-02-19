@@ -8,10 +8,10 @@ import { DEFAULT_ACCOUNT_ID } from 'openclaw/plugin-sdk'
 const meta: ChannelMeta = {
   id: 'hula',
   label: 'HuLa',
-  selectionLabel: 'HuLa (via Relay Server)',
+  selectionLabel: 'HuLa (AI Node)',
   docsPath: '/channels/hula',
   docsLabel: 'hula',
-  blurb: 'HuLa IM client connected via Relay Server.',
+  blurb: 'HuLa IM AI Node - connects directly to HuLa server via /ws/ai-node',
   aliases: [],
   order: 80,
 }
@@ -20,7 +20,7 @@ export const hulaPlugin: ChannelPlugin = {
   id: 'hula',
   meta,
   pairing: {
-    idLabel: 'hulaClientId',
+    idLabel: 'hulaOwnerId',
     normalizeAllowEntry: (entry: string) => entry.trim(),
   },
   capabilities: {
@@ -34,7 +34,7 @@ export const hulaPlugin: ChannelPlugin = {
   },
   agentPrompt: {
     messageToolHints: () => [
-      '- HuLa targeting: omit `target` to reply to the current conversation.',
+      '- HuLa: replies are sent directly to HuLa IM via ai_reply_chunk protocol.',
     ],
   },
   reload: { configPrefixes: ['channels.hula'] },
@@ -44,28 +44,36 @@ export const hulaPlugin: ChannelPlugin = {
       additionalProperties: false,
       properties: {
         enabled: { type: 'boolean' },
-        relayUrl: { type: 'string' },
-        gatewayName: { type: 'string' },
-        relayToken: { type: 'string' },
-        dmPolicy: { type: 'string', enum: ['open', 'pairing'] },
+        wsEndpoint: { type: 'string' },
+        jwtSecret: { type: 'string' },
+        nodeId: { type: 'string' },
+        ownerId: { type: 'number' },
+        aiUserId: { type: 'number' },
+        mode: { type: 'string', enum: ['private', 'production'] },
       },
     },
   },
   config: {
     listAccountIds: () => [DEFAULT_ACCOUNT_ID],
-    resolveAccount: (cfg: any) => ({
-      accountId: DEFAULT_ACCOUNT_ID,
-      enabled: cfg.channels?.hula?.enabled ?? false,
-      configured: !!cfg.channels?.hula?.relayUrl,
-      config: cfg.channels?.hula ?? {},
-    }),
+    resolveAccount: (cfg: any) => {
+      const hulaCfg = cfg.channels?.hula ?? {}
+      const configured = !!(hulaCfg.wsEndpoint && hulaCfg.jwtSecret && hulaCfg.nodeId && hulaCfg.ownerId)
+      return {
+        accountId: DEFAULT_ACCOUNT_ID,
+        enabled: hulaCfg.enabled ?? false,
+        configured,
+        config: hulaCfg,
+      }
+    },
     defaultAccountId: () => DEFAULT_ACCOUNT_ID,
     isConfigured: (account: any) => account.configured,
     describeAccount: (account: any) => ({
       accountId: account.accountId,
       enabled: account.enabled,
       configured: account.configured,
-      relayUrl: account.config?.relayUrl,
+      wsEndpoint: account.config?.wsEndpoint,
+      nodeId: account.config?.nodeId,
+      ownerId: account.config?.ownerId,
     }),
   },
   messaging: {
@@ -94,12 +102,9 @@ export const hulaPlugin: ChannelPlugin = {
   },
   gateway: {
     startAccount: async (ctx: any) => {
-      // The actual connection logic is handled by the plugin's gateway_start hook.
-      // This is a placeholder — the RelayClient is started in index.ts.
-      ctx.log?.info?.(`hula: channel start requested (relay managed by plugin hook)`)
+      ctx.log?.info?.(`hula: channel start requested (AI Node managed by plugin hook)`)
       ctx.setStatus?.({ accountId: ctx.accountId })
 
-      // Return a promise that resolves when abort signal fires
       return new Promise<void>((resolve) => {
         ctx.abortSignal?.addEventListener('abort', () => resolve(), { once: true })
       })

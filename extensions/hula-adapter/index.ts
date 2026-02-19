@@ -1,19 +1,23 @@
+/**
+ * HuLa AI Node Adapter Plugin
+ * Connects OpenClaw directly to HuLa server's /ws/ai-node endpoint
+ */
 import type { OpenClawPluginApi } from 'openclaw/plugin-sdk'
 import { emptyPluginConfigSchema } from 'openclaw/plugin-sdk'
 import { hulaPlugin } from './src/channel.js'
-import { RelayClient } from './src/relay-client.js'
+import { AiNodeClient } from './src/ai-node-client.js'
 import { MessageBridge } from './src/message-bridge.js'
-import type { HulaAdapterConfig } from './src/types.js'
+import type { HulaAiNodeConfig, AiNodeRequestMsg } from './src/types.js'
 
 export { hulaPlugin } from './src/channel.js'
 
-let relayClient: RelayClient | null = null
+let aiNodeClient: AiNodeClient | null = null
 let messageBridge: MessageBridge | null = null
 
 const plugin = {
   id: 'hula-adapter',
-  name: 'HuLa Adapter',
-  description: 'Connects OpenClaw to HuLa clients via Relay Server',
+  name: 'HuLa AI Node Adapter',
+  description: 'Connects OpenClaw directly to HuLa IM server via /ws/ai-node',
   configSchema: emptyPluginConfigSchema(),
 
   register(api: OpenClawPluginApi) {
@@ -23,70 +27,57 @@ const plugin = {
     // Register the HuLa channel
     api.registerChannel({ plugin: hulaPlugin })
 
-    // Start relay connection when gateway starts
+    // Start AI Node connection when gateway starts
     api.on('gateway_start', async (event, ctx) => {
       const cfg = api.config
-      const hulaConfig: HulaAdapterConfig = (cfg as any).channels?.hula ?? {}
+      const hulaConfig: HulaAiNodeConfig = (cfg as any).channels?.hula ?? {}
 
-      if (!hulaConfig.relayUrl) {
-        log('[HuLa Adapter] No relayUrl configured in channels.hula, skipping')
+      // Check for direct AI Node config
+      if (!hulaConfig.wsEndpoint || !hulaConfig.jwtSecret || !hulaConfig.nodeId || !hulaConfig.ownerId) {
+        log('[HuLa Adapter] Missing AI Node config (wsEndpoint, jwtSecret, nodeId, ownerId), skipping')
         return
       }
 
-      log(`[HuLa Adapter] Starting with relay: ${hulaConfig.relayUrl}`)
+      log(`[HuLa Adapter] Starting AI Node connection: ${hulaConfig.wsEndpoint}`)
+      log(`[HuLa Adapter]   nodeId: ${hulaConfig.nodeId}, ownerId: ${hulaConfig.ownerId}, aiUserId: ${hulaConfig.aiUserId}`)
 
-      // Create relay client
-      relayClient = new RelayClient({
+      // Create AI Node client
+      aiNodeClient = new AiNodeClient({
         config: hulaConfig,
         gatewayVersion: api.runtime.version,
         log,
         error,
-        onClientMessage: (clientId, payload) => {
-          messageBridge?.handleClientMessage(clientId, payload)
+        onAiRequest: (request: AiNodeRequestMsg) => {
+          messageBridge?.handleAiRequest(request)
         },
-        onClientPaired: (clientId, clientName, platform) => {
-          log(`[HuLa Adapter] Client paired: ${clientName} (${platform}) [${clientId}]`)
+        onConnected: () => {
+          log('[HuLa Adapter] ✅ AI Node connected and ready')
+        },
+        onDisconnected: () => {
+          log('[HuLa Adapter] ❌ AI Node disconnected')
         },
       })
 
       // Create message bridge
       messageBridge = new MessageBridge({
         runtime: api.runtime,
-        relay: relayClient,
+        aiNode: aiNodeClient,
         config: hulaConfig,
         getCfg: () => api.config,
         log,
         error,
       })
 
-      // Connect to relay
-      await relayClient.connect()
+      // Connect to HuLa AI Node
+      await aiNodeClient.connect()
     })
 
     // Disconnect when gateway stops
     api.on('gateway_stop', async () => {
-      log('[HuLa Adapter] Gateway stopping, disconnecting relay')
-      relayClient?.disconnect()
-      relayClient = null
+      log('[HuLa Adapter] Gateway stopping, disconnecting AI Node')
+      aiNodeClient?.disconnect()
+      aiNodeClient = null
       messageBridge = null
-    })
-
-    // Intercept outbound messages for the hula channel
-    api.on('message_sending', async (event: any, ctx: any) => {
-      if (event.channel !== 'hula') return undefined
-
-      // Route the reply through the Relay → Client
-      if (relayClient?.isConnected && event.to) {
-        const clientId = event.to.replace(/^hula:/, '')
-        relayClient.sendToClient(clientId, {
-          type: 'agent_reply',
-          text: event.text,
-          timestamp: Date.now(),
-        })
-        return { handled: true }
-      }
-
-      return undefined
     })
 
     log('[HuLa Adapter] Plugin registered')

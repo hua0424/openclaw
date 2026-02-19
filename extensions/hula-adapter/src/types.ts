@@ -1,52 +1,49 @@
-/** Messages from Relay Server to Adapter */
-export interface RelayRegisteredMsg {
-  type: 'registered'
-  pairingCode: string
-  codeExpiresAt: number
-  existingClients: Array<{
-    clientId: string
-    name: string
-    platform: string
-    online: boolean
-  }>
+/**
+ * HuLa AI Node protocol message types
+ */
+
+/** Inbound messages from HuLa server */
+export interface AiNodeRequestMsg {
+  type: 'ai_request'
+  requestId: string
+  msgId?: string
+  fromUserId: string
+  toNodeId: string
+  roomId: string
+  content: string
+  timestamp: number
 }
 
-export interface RelayPairingCodeRefreshMsg {
-  type: 'pairing_code_refresh'
-  pairingCode: string
-  codeExpiresAt: number
+export interface AiNodeHeartbeatMsg {
+  type: 'ai_heartbeat'
+  timestamp: number
 }
 
-export interface RelayClientPairedMsg {
-  type: 'client_paired'
-  clientId: string
-  clientName: string
-  platform: string
+export type AiNodeInboundMsg = AiNodeRequestMsg | AiNodeHeartbeatMsg
+
+/** HuLa adapter config for direct AI Node connection */
+export interface HulaAiNodeConfig {
+  /** WebSocket endpoint (e.g., ws://huahome.top:19778/ws/ai-node) */
+  wsEndpoint?: string
+  /** JWT secret for token signing (default from HuLa server: ai-node-secret) */
+  jwtSecret?: string
+  /** Unique node ID for this connection */
+  nodeId?: string
+  /** Owner user ID (the HuLa user who owns this AI) */
+  ownerId?: number
+  /** AI user ID (the bot account) */
+  aiUserId?: number
+  /** Connection mode (private/production) */
+  mode?: string
 }
 
-export interface RelayClientMessageMsg {
-  type: 'client_message'
-  clientId: string
-  payload: any
-}
-
-export interface RelayErrorMsg {
-  type: 'error'
-  error: string
-  message: string
-}
-
-export type RelayInboundMsg =
-  | RelayRegisteredMsg
-  | RelayPairingCodeRefreshMsg
-  | RelayClientPairedMsg
-  | RelayClientMessageMsg
-  | RelayErrorMsg
-
-/** HuLa adapter config from OpenClaw config.yaml */
-export interface HulaAdapterConfig {
+/** Legacy relay config (deprecated) */
+export interface HulaRelayConfig {
   relayUrl?: string
   gatewayName?: string
   relayToken?: string
   dmPolicy?: 'open' | 'pairing'
 }
+
+/** Combined config - prefers direct AI Node, falls back to relay */
+export type HulaAdapterConfig = HulaAiNodeConfig | HulaRelayConfig
