@@ -1,0 +1,29 @@
+{
+  "id": "hula-adapter",
+  "name": "HuLa Adapter",
+  "description": "Connects OpenClaw to HuLa clients via Relay Server",
+  "channels": ["hula"],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "relayUrl": {
+        "type": "string",
+        "description": "Relay Server WebSocket URL (e.g. ws://relay.example.com:3500/adapter)"
+      },
+      "gatewayName": {
+        "type": "string",
+        "description": "Display name for this OpenClaw instance"
+      },
+      "relayToken": {
+        "type": "string",
+        "description": "Optional token for Relay Server authentication"
+      },
+      "dmPolicy": {
+        "type": "string",
+        "enum": ["open", "pairing"],
+        "description": "DM policy (open: all paired clients allowed)"
+      }
+    }
+  }
+}

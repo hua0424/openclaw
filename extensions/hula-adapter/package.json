@@ -1,0 +1,32 @@
+{
+  "name": "@openclaw/hula-adapter",
+  "version": "1.0.0",
+  "description": "OpenClaw channel adapter for HuLa clients via Relay Server",
+  "type": "module",
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.5.14",
+    "typescript": "^5.9.3"
+  },
+  "openclaw": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "channel": {
+      "id": "hula",
+      "label": "HuLa",
+      "selectionLabel": "HuLa (via Relay Server)",
+      "docsPath": "/channels/hula",
+      "docsLabel": "hula",
+      "blurb": "HuLa IM client connected via Relay Server.",
+      "order": 80,
+      "quickstartAllowFrom": true
+    },
+    "install": {
+      "localPath": "extensions/hula-adapter",
+      "defaultChoice": "local"
+    }
+  }
+}
