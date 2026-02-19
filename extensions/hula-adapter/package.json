@@ -1,7 +1,7 @@
 {
   "name": "@openclaw/hula-adapter",
   "version": "1.0.0",
-  "description": "OpenClaw channel adapter for HuLa clients via Relay Server",
+  "description": "OpenClaw channel adapter for HuLa AI Node via /ws/ai-node",
   "type": "module",
   "dependencies": {
     "ws": "^8.18.0"
@@ -17,10 +17,10 @@
     "channel": {
       "id": "hula",
       "label": "HuLa",
-      "selectionLabel": "HuLa (via Relay Server)",
+      "selectionLabel": "HuLa (AI Node)",
       "docsPath": "/channels/hula",
       "docsLabel": "hula",
-      "blurb": "HuLa IM client connected via Relay Server.",
+      "blurb": "HuLa IM AI Node - connects directly to /ws/ai-node",
       "order": 80,
       "quickstartAllowFrom": true
     },
